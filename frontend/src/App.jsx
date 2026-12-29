@@ -15,6 +15,9 @@ export default function App() {
           position="top-right"
           toastOptions={{
             duration: 3000,
+            style: { background: "var(--color-surface)", color: "var(--color-ink-900)" },
+            success: { iconTheme: { primary: "var(--color-income-600)", secondary: "var(--color-on-brand)" } },
+            error: { iconTheme: { primary: "var(--color-danger-600)", secondary: "var(--color-on-brand)" } },
           }}
         />
       </AuthProvider>

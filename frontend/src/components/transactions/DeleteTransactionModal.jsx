@@ -57,22 +57,22 @@ export default function DeleteTransactionModal({
 
         if (!deleting) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-xl backdrop:bg-slate-950/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-ink-950/50"
     >
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-danger-50 text-danger-600">
         <Trash2 size={26} />
       </div>
 
       <h2
         id="delete-title"
-        className="text-center text-xl font-bold text-slate-900"
+        className="text-center text-xl font-bold text-ink-900"
       >
         Delete Transaction?
       </h2>
 
-      <p className="mt-3 text-center text-sm leading-6 text-slate-500">
+      <p className="mt-3 text-center text-sm leading-6 text-ink-500">
         Are you sure you want to delete{" "}
-        <span className="font-semibold text-slate-700">
+        <span className="font-semibold text-ink-700">
           {transaction.title}
         </span>
         ? This action cannot be undone.
@@ -83,7 +83,7 @@ export default function DeleteTransactionModal({
           type="button"
           disabled={deleting}
           onClick={onClose}
-          className="rounded-xl border border-slate-200 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="rounded-xl border border-ink-200 py-3 text-sm font-medium text-ink-600 hover:bg-ink-50"
         >
           Cancel
         </button>
@@ -92,7 +92,7 @@ export default function DeleteTransactionModal({
           type="button"
           disabled={deleting}
           onClick={handleDelete}
-          className="flex items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-xl bg-danger-600 py-3 text-sm font-semibold text-on-brand hover:bg-danger-700 disabled:opacity-60"
         >
           {deleting && (
             <LoaderCircle

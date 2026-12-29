@@ -126,11 +126,11 @@ export default function Register() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-3xl font-bold tracking-tight text-ink-900">
           Create your account
         </h1>
 
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-ink-500">
           Start your journey towards smarter spending.
         </p>
       </div>
@@ -194,7 +194,7 @@ export default function Register() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 font-semibold text-on-brand transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -218,11 +218,11 @@ export default function Register() {
   onBusyChange={setSubmitting}
 />
 
-      <p className="mt-8 text-center text-sm text-slate-500">
+      <p className="mt-8 text-center text-sm text-ink-500">
         Already have an account?{" "}
         <Link
           to="/login"
-          className="font-semibold text-emerald-600 hover:underline"
+          className="font-semibold text-brand-600 hover:underline"
         >
           Sign in
         </Link>

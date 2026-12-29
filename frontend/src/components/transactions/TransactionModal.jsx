@@ -20,7 +20,7 @@ import {
 } from "../../utils/formatters";
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+  "w-full rounded-xl border border-ink-200 bg-surface px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export default function TransactionModal({
   transaction,
@@ -172,20 +172,20 @@ export default function TransactionModal({
         if (!submitting) onClose();
       }}
       aria-labelledby="transaction-modal-title"
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/50"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-ink-950/50"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-5">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-surface px-6 py-5">
         <div>
           <h2
             id="transaction-modal-title"
-            className="text-xl font-bold text-slate-900"
+            className="text-xl font-bold text-ink-900"
           >
             {transaction
               ? "Edit Transaction"
               : "Add Transaction"}
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-500">
             Keep track of your money.
           </p>
         </div>
@@ -195,7 +195,7 @@ export default function TransactionModal({
           onClick={onClose}
           disabled={submitting}
           aria-label="Close modal"
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          className="rounded-lg p-2 text-ink-500 hover:bg-ink-100"
         >
           <X size={22} />
         </button>
@@ -214,8 +214,8 @@ export default function TransactionModal({
             onClick={() => changeType("expense")}
             className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
               formData.type === "expense"
-                ? "border-red-200 bg-red-50 text-red-600"
-                : "border-slate-200 text-slate-500"
+                ? "border-danger-200 bg-danger-50 text-danger-600"
+                : "border-ink-200 text-ink-500"
             }`}
           >
             <ArrowUpRight size={19} />
@@ -227,8 +227,8 @@ export default function TransactionModal({
             onClick={() => changeType("income")}
             className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
               formData.type === "income"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-600"
-                : "border-slate-200 text-slate-500"
+                ? "border-income-200 bg-income-50 text-income-600"
+                : "border-ink-200 text-ink-500"
             }`}
           >
             <ArrowDownLeft size={19} />
@@ -241,13 +241,13 @@ export default function TransactionModal({
         <div>
           <label
             htmlFor="transaction-amount"
-            className="mb-2 block text-sm font-medium text-slate-700"
+            className="mb-2 block text-sm font-medium text-ink-700"
           >
             Amount
           </label>
 
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-semibold text-slate-400">
+            <span className="absolute left-4 top-1/2 -tranink-y-1/2 text-2xl font-semibold text-ink-400">
               ₹
             </span>
 
@@ -261,12 +261,12 @@ export default function TransactionModal({
               value={formData.amount}
               onChange={handleChange}
               placeholder="0.00"
-              className="w-full rounded-xl border border-slate-200 py-4 pl-11 pr-4 text-3xl font-bold text-slate-900 outline-none focus:border-emerald-500"
+              className="w-full rounded-xl border border-ink-200 py-4 pl-11 pr-4 text-3xl font-bold text-ink-900 outline-none focus:border-brand-500"
             />
           </div>
 
           {errors.amount && (
-            <p className="mt-1 text-xs text-red-500">
+            <p className="mt-1 text-xs text-danger-500">
               {errors.amount}
             </p>
           )}
@@ -277,7 +277,7 @@ export default function TransactionModal({
         <div>
           <label
             htmlFor="transaction-title"
-            className="mb-2 block text-sm font-medium text-slate-700"
+            className="mb-2 block text-sm font-medium text-ink-700"
           >
             Transaction title
           </label>
@@ -293,7 +293,7 @@ export default function TransactionModal({
           />
 
           {errors.title && (
-            <p className="mt-1 text-xs text-red-500">
+            <p className="mt-1 text-xs text-danger-500">
               {errors.title}
             </p>
           )}
@@ -305,7 +305,7 @@ export default function TransactionModal({
           <div>
             <label
               htmlFor="transaction-category"
-              className="mb-2 block text-sm font-medium text-slate-700"
+              className="mb-2 block text-sm font-medium text-ink-700"
             >
               Category
             </label>
@@ -332,7 +332,7 @@ export default function TransactionModal({
             </select>
 
             {errors.category && (
-              <p className="mt-1 text-xs text-red-500">
+              <p className="mt-1 text-xs text-danger-500">
                 {errors.category}
               </p>
             )}
@@ -341,7 +341,7 @@ export default function TransactionModal({
           <div>
             <label
               htmlFor="transaction-payment"
-              className="mb-2 block text-sm font-medium text-slate-700"
+              className="mb-2 block text-sm font-medium text-ink-700"
             >
               Payment method
             </label>
@@ -361,7 +361,7 @@ export default function TransactionModal({
             </select>
 
             {errors.paymentMethod && (
-              <p className="mt-1 text-xs text-red-500">
+              <p className="mt-1 text-xs text-danger-500">
                 {errors.paymentMethod}
               </p>
             )}
@@ -373,7 +373,7 @@ export default function TransactionModal({
         <div>
           <label
             htmlFor="transaction-date"
-            className="mb-2 block text-sm font-medium text-slate-700"
+            className="mb-2 block text-sm font-medium text-ink-700"
           >
             Transaction date
           </label>
@@ -388,7 +388,7 @@ export default function TransactionModal({
           />
 
           {errors.date && (
-            <p className="mt-1 text-xs text-red-500">
+            <p className="mt-1 text-xs text-danger-500">
               {errors.date}
             </p>
           )}
@@ -399,7 +399,7 @@ export default function TransactionModal({
         <div>
           <label
             htmlFor="transaction-notes"
-            className="mb-2 block text-sm font-medium text-slate-700"
+            className="mb-2 block text-sm font-medium text-ink-700"
           >
             Notes (optional)
           </label>
@@ -421,7 +421,7 @@ export default function TransactionModal({
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3.5 text-sm font-semibold text-on-brand transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting && (
             <LoaderCircle

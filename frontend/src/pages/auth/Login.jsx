@@ -108,11 +108,11 @@ export default function Login() {
   return (
     <div>
       <div className="mb-9">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-3xl font-bold tracking-tight text-ink-900">
           Welcome back!
         </h1>
 
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-ink-500">
           Sign in to manage your personal finances.
         </p>
       </div>
@@ -151,7 +151,7 @@ export default function Login() {
         <div className="flex justify-end">
           <Link
             to="/forgot-password"
-            className="text-sm font-medium text-emerald-600 hover:text-emerald-700"
+            className="text-sm font-medium text-brand-600 hover:text-brand-700"
           >
             Forgot password?
           </Link>
@@ -160,7 +160,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 font-semibold text-on-brand transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -185,11 +185,11 @@ export default function Login() {
   onBusyChange={setSubmitting}
 />
 
-      <p className="mt-8 text-center text-sm text-slate-500">
+      <p className="mt-8 text-center text-sm text-ink-500">
         Don't have an account?{" "}
         <Link
           to="/register"
-          className="font-semibold text-emerald-600 hover:underline"
+          className="font-semibold text-brand-600 hover:underline"
         >
           Create account
         </Link>

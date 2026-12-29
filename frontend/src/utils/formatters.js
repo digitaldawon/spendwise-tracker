@@ -46,3 +46,7 @@ export function formatPaymentMethod(method) {
 
   return labels[method] || method;
 }
+
+export function monthLabel(month) {
+  return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(month + "-01T00:00:00Z"));
+}

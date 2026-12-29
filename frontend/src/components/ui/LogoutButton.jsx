@@ -42,8 +42,8 @@ export default function LogoutButton({
       title="Logout"
       aria-label="Logout"
       className={`flex items-center gap-3 rounded-xl
-        text-sm font-medium text-red-600
-        transition hover:bg-red-50
+        text-sm font-medium text-danger-600
+        transition hover:bg-danger-50
         disabled:opacity-50 ${
           compact
             ? "p-2.5"

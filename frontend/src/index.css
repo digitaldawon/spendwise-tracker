@@ -1,2 +1,257 @@
 @import "tailwindcss";
 
+/*
+ * DAWON SPENDWISE | Single source of truth for the web application's theme.
+ * Update these tokens to change branding across navigation, authentication,
+ * forms, dashboard cards, notifications and charts.
+ */
+@theme static {
+  /* Logo-inspired navy and blue */
+  --color-brand-50: #eff7ff;
+  --color-brand-100: #dcecff;
+  --color-brand-200: #badbfa;
+  --color-brand-300: #8dc5f6;
+  --color-brand-400: #4fa7e5;
+  --color-brand-500: #167ab7;
+  --color-brand-600: #0f5a9e;
+  --color-brand-700: #104981;
+  --color-brand-800: #0d376d;
+  --color-brand-900: #092650;
+  --color-brand-950: #061a36;
+
+  /* Cyan / teal accents */
+  --color-accent-50: #e9f9fb;
+  --color-accent-100: #c9f2f5;
+  --color-accent-300: #56dbea;
+  --color-accent-500: #08a7ba;
+  --color-accent-600: #0b8799;
+  --color-accent-700: #096c7b;
+
+  /* Gold highlights; dark gold for readable text on light surfaces */
+  --color-gold-50: #fff8e7;
+  --color-gold-100: #ffebbb;
+  --color-gold-300: #ffd16e;
+  --color-gold-500: #e8ad2a;
+  --color-gold-600: #bc810d;
+  --color-gold-700: #805400;
+
+  /* Neutral surfaces and typography */
+  --color-surface: #ffffff;
+  --color-canvas: #f5f8fc;
+  --color-line: #dce5f0;
+  --color-on-brand: #ffffff;
+  --color-on-brand-soft: #d8eaff;
+  --color-ink-50: #f3f7fc;
+  --color-ink-100: #e9eff6;
+  --color-ink-200: #dbe3ed;
+  --color-ink-300: #c1cedc;
+  --color-ink-400: #7a8da3;
+  --color-ink-500: #596d85;
+  --color-ink-600: #475d75;
+  --color-ink-700: #34485f;
+  --color-ink-800: #21364f;
+  --color-ink-900: #14283f;
+  --color-ink-950: #081729;
+
+  /* Semantic financial colours: teal for income, red for expenses/errors. */
+  --color-income-50: #e8faf5;
+  --color-income-100: #cdf3e9;
+  --color-income-200: #a8e3d5;
+  --color-income-500: #159482;
+  --color-income-600: #08796d;
+  --color-income-700: #06645c;
+  --color-danger-50: #fff2f3;
+  --color-danger-100: #ffe0e4;
+  --color-danger-200: #fac4cc;
+  --color-danger-400: #e67383;
+  --color-danger-500: #c6344b;
+  --color-danger-600: #b42338;
+  --color-danger-700: #97192d;
+
+  --shadow-panel: 0 2px 10px #0926500a;
+}
+
+/* Charts use these variables directly in SVG. */
+:root {
+  --chart-income: var(--color-income-600);
+  --chart-expense: var(--color-danger-600);
+  --chart-grid: var(--color-ink-100);
+  --chart-tick: var(--color-ink-500);
+  --chart-hover: var(--color-brand-50);
+  --chart-category-1: var(--color-brand-800);
+  --chart-category-2: var(--color-accent-500);
+  --chart-category-3: var(--color-gold-500);
+  --chart-category-4: var(--color-brand-500);
+  --chart-category-5: var(--color-accent-700);
+  --chart-category-6: var(--color-brand-300);
+  --chart-category-7: var(--color-gold-600);
+  --chart-category-8: var(--color-ink-400);
+  --brand-gradient: linear-gradient(135deg, var(--color-brand-950), var(--color-brand-800) 54%, var(--color-brand-600));
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  color: var(--color-ink-900);
+  background: var(--color-canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body { margin: 0; min-width: 320px; }
+button:not(:disabled), a, select { cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 3px; }
+::selection { background: var(--color-brand-200); color: var(--color-brand-900); }
+
+@layer components {
+  .brand-hero {
+    background: var(--brand-gradient);
+    color: var(--color-on-brand);
+  }
+
+  /* Display the exact supplied 1:1 artwork with its outer white margin
+     reduced by CSS. No part of the lion, lettering or gold accents is cropped. */
+  .brand-logo {
+    position: relative;
+    display: block;
+    aspect-ratio: 1.10;
+    overflow: hidden;
+  }
+  .brand-logo > img {
+    position: absolute;
+    width: 144%;
+    max-width: none;
+    height: auto;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .finance-panel {
+    @apply min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-panel sm:p-6;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink-700 hover:border-brand-300 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .field-input {
+    @apply w-full min-w-0 rounded-xl border border-ink-200 bg-surface px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+  }
+}
+
+
+
+/* ========================================
+   REUSABLE SUBMISSION ANIMATION
+======================================== */
+
+.submission-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: none;
+  background: var(--color-surface);
+  color: var(--color-ink-900);
+}
+
+.submission-overlay[open] {
+  display: grid;
+  place-items: center;
+}
+
+.submission-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.submission-content h2 {
+  margin-top: 12px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-brand-900);
+}
+
+.submission-content p {
+  font-size: 14px;
+  color: var(--color-ink-500);
+}
+
+.submission-spinner {
+  width: 92px;
+  height: 92px;
+  border: 7px solid var(--color-brand-100);
+  border-top-color: var(--color-brand-600);
+  border-right-color: var(--color-accent-500);
+  border-radius: 50%;
+  animation: submission-spin 0.85s linear infinite;
+}
+
+.submission-success {
+  width: 106px;
+  height: 106px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--color-accent-700);
+  color: var(--color-on-brand);
+  border-radius: 50%;
+  box-shadow: 0 0 0 12px var(--color-accent-100);
+  animation: submission-pop 0.45s ease-out;
+}
+
+.submission-success svg path,
+.submission-success svg polyline {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: submission-tick 0.5s ease forwards 0.2s;
+}
+
+@keyframes submission-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes submission-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes submission-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submission-spinner {
+    animation-duration: 2s;
+  }
+
+  .submission-success {
+    animation: none;
+  }
+
+  .submission-success svg path,
+  .submission-success svg polyline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

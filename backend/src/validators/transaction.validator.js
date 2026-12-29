@@ -4,8 +4,6 @@ import { z } from "zod";
 import {
   TRANSACTION_TYPES,
   PAYMENT_METHODS,
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
 } from "../constants/transaction.constants.js";
 
 const amountSchema = z
@@ -49,23 +47,7 @@ const transactionSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
-function validateCategory(data, ctx) {
-  const categories =
-    data.type === "income"
-      ? INCOME_CATEGORIES
-      : EXPENSE_CATEGORIES;
-
-  if (!categories.includes(data.category)) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["category"],
-      message: "Invalid category for transaction type",
-    });
-  }
-}
-
-export const createTransactionSchema =
-  transactionSchema.superRefine(validateCategory);
+export const createTransactionSchema = transactionSchema;
 
 export const updateTransactionSchema =
   transactionSchema

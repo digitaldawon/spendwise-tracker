@@ -1,5 +1,6 @@
 
 import mongoose from "mongoose";
+import { categoriesFor } from "../finance/categories.js";
 
 import Transaction from "../models/Transaction.js";
 import AppError from "../utils/AppError.js";
@@ -10,8 +11,6 @@ import {
 } from "../validators/transaction.validator.js";
 
 import {
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
   PAYMENT_METHODS,
 } from "../constants/transaction.constants.js";
 
@@ -32,6 +31,10 @@ function escapeRegex(value) {
 export const createTransaction = asyncHandler(
   async (req, res) => {
     const { amount, ...data } = req.body;
+    const categories = await categoriesFor(req.user._id);
+    if (!categories[data.type].includes(data.category)) {
+      throw new AppError("Invalid category for transaction type", 400);
+    }
 
     const transaction = await Transaction.create({
       ...data,
@@ -234,10 +237,7 @@ export const updateTransaction = asyncHandler(
     const nextCategory =
       data.category ?? transaction.category;
 
-    const categories =
-      nextType === "income"
-        ? INCOME_CATEGORIES
-        : EXPENSE_CATEGORIES;
+    const categories = (await categoriesFor(req.user._id))[nextType];
 
     if (!categories.includes(nextCategory)) {
       throw new AppError(
@@ -294,10 +294,7 @@ export const getTransactionOptions = asyncHandler(
     res.status(200).json({
       success: true,
 
-      categories: {
-        income: INCOME_CATEGORIES,
-        expense: EXPENSE_CATEGORIES,
-      },
+      categories: await categoriesFor(req.user._id),
 
       paymentMethods: PAYMENT_METHODS,
     });

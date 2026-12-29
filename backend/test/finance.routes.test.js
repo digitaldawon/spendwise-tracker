@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import mongoose from "mongoose";
+process.env.NODE_ENV = "test";
+process.env.CLIENT_URL = "http://localhost:5173";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/spendwise_test_not_connected";
+process.env.JWT_SECRET = randomBytes(32).toString("hex");
+process.env.GOOGLE_CLIENT_ID = "example.apps.googleusercontent.com";
+const { default: app } = await import("../src/app.js");
+const { default: User } = await import("../src/models/User.js");
+const { default: FinanceProfile } = await import("../src/models/FinanceProfile.js");
+const { default: FinanceBudget } = await import("../src/models/FinanceBudget.js");
+const { default: Transaction } = await import("../src/models/Transaction.js");
+const { generateToken } = await import("../src/utils/token.js");
+const { localDate } = await import("../src/finance/dates.js");
+test("finance endpoints require authentication, scope data to the session user, and preserve balance math", async (t) => {
+  const user = { _id: new mongoose.Types.ObjectId(), tokenVersion: 0, monthlyBudget: 0 };
+  const today = localDate();
+  const profile = { openingDate: today, openingBalanceInPaise: 100000, incomeCategories: [], expenseCategories: ["Pet care"] };
+  const fake = (query) => ({ lean: async () => query });
+  t.mock.method(User, "findById", (id) => ({ select: async () => String(id) === String(user._id) ? user : null }));
+  t.mock.method(FinanceProfile, "findOne", (filter) => { assert.equal(String(filter.user), String(user._id)); return { ...fake(profile), select: () => fake(profile) }; });
+  t.mock.method(FinanceBudget, "findOne", (filter) => { assert.equal(String(filter.user), String(user._id)); return fake(null); });
+  t.mock.method(Transaction, "aggregate", async (pipeline) => {
+    assert.equal(String(pipeline[0].$match.user), String(user._id));
+    assert.ok(pipeline[1].$facet.balance[0].$match.date.$gte instanceof Date);
+    return [{ balance: [{ _id: "income", amount: 50000, count: 1 }, { _id: "expense", amount: 20000, count: 1 }], month: [{ _id: "income", amount: 50000, count: 1 }, { _id: "expense", amount: 20000, count: 1 }], today: [{ _id: "expense", amount: 20000, count: 1 }], trend: [], categories: [] }];
+  });
+  t.mock.method(Transaction, "find", (filter) => { assert.equal(String(filter.user), String(user._id)); return { sort: () => ({ limit: async () => [] }) }; });
+  t.mock.method(FinanceProfile, "findOneAndUpdate", async (filter, update) => { assert.equal(String(filter.user), String(user._id)); assert.equal(update.$set.openingBalanceInPaise, 125050); return { ...profile, ...update.$set }; });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  try {
+    const base = "http://127.0.0.1:" + server.address().port + "/api";
+    assert.equal((await fetch(base + "/finance/overview")).status, 401);
+    const headers = { Cookie: "spendwise_token=" + generateToken(user), "Content-Type": "application/json", Origin: process.env.CLIENT_URL };
+    const overview = await fetch(base + "/finance/overview", { headers });
+    assert.equal(overview.status, 200);
+    const data = await overview.json();
+    assert.equal(data.balance, 1300);
+    assert.equal(data.monthIncome, 500);
+    assert.equal(data.todayExpense, 200);
+    assert.ok(data.categories.expense.includes("Pet care"));
+    const invalid = await fetch(base + "/finance/opening-balance", { method: "PUT", headers, body: JSON.stringify({ amount: 12.345, date: today }) });
+    assert.equal(invalid.status, 400);
+    const forbidden = await fetch(base + "/finance/opening-balance", { method: "PUT", headers: { ...headers, Origin: "https://untrusted.example" }, body: JSON.stringify({ amount: 1250.5, date: today }) });
+    assert.equal(forbidden.status, 403);
+    const saved = await fetch(base + "/finance/opening-balance", { method: "PUT", headers, body: JSON.stringify({ amount: 1250.5, date: today }) });
+    assert.equal(saved.status, 200);
+    assert.deepEqual((await saved.json()).openingBalance, { amount: 1250.5, date: today });
+  } finally { await new Promise((resolve) => server.close(resolve)); }
+});

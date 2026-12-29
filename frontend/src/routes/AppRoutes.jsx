@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import LoadingScreen from "../components/ui/LoadingScreen";
 
 import {
   Routes,
@@ -19,17 +21,21 @@ import Register from "../pages/auth/Register";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 
 // Dashboard pages
-import Dashboard from "../components/dashboard/Dashboard";
-import Transactions from "../pages/dashboard/Transactions";
-import Analytics from "../pages/dashboard/Analytics";
-import Budgets from "../pages/dashboard/Budgets";
-import Categories from "../pages/dashboard/Categories";
-import Settings from "../pages/dashboard/Settings";
+const Dashboard = lazy(() => import("../components/dashboard/Dashboard"));
+const Transactions = lazy(() => import("../pages/dashboard/Transactions"));
+const Analytics = lazy(() => import("../pages/dashboard/Analytics"));
+const DailyItems = lazy(
+  () => import("../pages/dashboard/DailyItems")
+);
+const Budgets = lazy(() => import("../pages/dashboard/Budgets"));
+const Categories = lazy(() => import("../pages/dashboard/Categories"));
+const Settings = lazy(() => import("../pages/dashboard/Settings"));
 
 import ResetPassword from "../pages/auth/ResetPassword";
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<LoadingScreen />}>
     <Routes>
       {/* Default route */}
 
@@ -81,6 +87,16 @@ export default function AppRoutes() {
           />
 
           <Route
+  path="/daily-items"
+  element={<DailyItems />}
+/>
+
+<Route
+  path="/daily-items/:storeId"
+  element={<DailyItems />}
+/>
+
+          <Route
             path="/analytics"
             element={<Analytics />}
           />
@@ -109,5 +125,6 @@ export default function AppRoutes() {
         element={<Navigate to="/dashboard" replace />}
       />
     </Routes>
+    </Suspense>
   );
 }

@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { protect } from "../middleware/auth.middleware.js";
+import validate from "../middleware/validate.js";
+import { openingSchema, categorySchema, budgetSchema } from "../finance/validators.js";
+import { getOverview, getSettings, saveOpening, addCategory, getBudget, saveBudget } from "../finance/controller.js";
+const router = Router();
+router.use(protect);
+router.get("/overview", getOverview);
+router.get("/settings", getSettings);
+router.put("/opening-balance", validate(openingSchema), saveOpening);
+router.post("/categories", validate(categorySchema), addCategory);
+router.get("/budgets/:month", getBudget);
+router.put("/budgets/:month", validate(budgetSchema), saveBudget);
+export default router;

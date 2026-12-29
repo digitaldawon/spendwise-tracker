@@ -1,4 +1,5 @@
-﻿
+
+import { useSearchParams } from "react-router-dom";
 import {
   useEffect,
   useState,
@@ -30,9 +31,10 @@ const initialSummary = {
 };
 
 const filterClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-emerald-500";
+  "w-full rounded-xl border border-ink-200 bg-surface px-4 py-3 text-sm text-ink-700 outline-none focus:border-brand-500";
 
 export default function Transactions() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(initialSummary);
   const [options, setOptions] = useState(null);
@@ -63,7 +65,7 @@ export default function Transactions() {
     hasPreviousPage: false,
   });
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(() => searchParams.get("add") === "1");
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -221,6 +223,11 @@ useEffect(() => {
   };
 
   const closeModal = () => {
+    if (searchParams.has("add")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("add");
+      setSearchParams(next, { replace: true });
+    }
     setEditing(null);
     setModalOpen(false);
   };
@@ -251,11 +258,11 @@ useEffect(() => {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
             Transactions
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-ink-500">
             Manage and track your daily income and
             expenses.
           </p>
@@ -265,7 +272,7 @@ useEffect(() => {
           type="button"
           onClick={openAddModal}
           disabled={!options}
-          className="flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-on-brand transition hover:bg-brand-700 disabled:opacity-50"
         >
           <Plus size={20} />
           Add Transaction
@@ -275,7 +282,7 @@ useEffect(() => {
       {/* Options error */}
 
       {optionsError && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-200 bg-danger-50 p-4 text-sm text-danger-600">
           {optionsError}
 
           <button
@@ -290,11 +297,11 @@ useEffect(() => {
 
       {/* Summary cards */}
 
-      <TransactionSummary summary={summary} />
+      {!loading && !error && <TransactionSummary summary={summary} />}
 
       {/* Transaction container */}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-ink-200 bg-surface">
         {/* Filters */}
 
         <div className="space-y-4 p-4 sm:p-5">
@@ -302,7 +309,7 @@ useEffect(() => {
             <div className="relative">
               <Search
                 size={19}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3.5 top-1/2 -tranink-y-1/2 text-ink-400"
               />
 
               <input
@@ -385,7 +392,7 @@ useEffect(() => {
             <div className="min-w-32 flex-1 sm:flex-none">
               <label
                 htmlFor="start-date"
-                className="mb-1.5 block text-xs font-medium text-slate-500"
+                className="mb-1.5 block text-xs font-medium text-ink-500"
               >
                 From
               </label>
@@ -408,7 +415,7 @@ useEffect(() => {
             <div className="min-w-32 flex-1 sm:flex-none">
               <label
                 htmlFor="end-date"
-                className="mb-1.5 block text-xs font-medium text-slate-500"
+                className="mb-1.5 block text-xs font-medium text-ink-500"
               >
                 To
               </label>
@@ -431,7 +438,7 @@ useEffect(() => {
             <button
               type="button"
               onClick={resetFilters}
-              className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border border-ink-200 px-4 py-3 text-sm font-medium text-ink-600 hover:bg-ink-50"
             >
               Reset Filters
             </button>
@@ -440,13 +447,13 @@ useEffect(() => {
               type="button"
               onClick={refresh}
               aria-label="Refresh transactions"
-              className="rounded-xl border border-slate-200 p-3 text-slate-500 hover:bg-slate-50"
+              className="rounded-xl border border-ink-200 p-3 text-ink-500 hover:bg-ink-50"
             >
               <RefreshCw size={19} />
             </button>
           </div>
 
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-ink-400">
             Summary totals reflect the selected filters.
           </p>
         </div>
@@ -457,23 +464,23 @@ useEffect(() => {
           <div className="flex flex-col items-center justify-center gap-3 py-20">
             <LoaderCircle
               size={30}
-              className="animate-spin text-emerald-600"
+              className="animate-spin text-brand-600"
             />
 
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-500">
               Loading transactions...
             </p>
           </div>
         ) : error ? (
           <div className="px-5 py-16 text-center">
-            <p className="text-sm text-red-500">
+            <p className="text-sm text-danger-500">
               {error}
             </p>
 
             <button
               type="button"
               onClick={refresh}
-              className="mt-4 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white"
+              className="mt-4 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand"
             >
               Try Again
             </button>
@@ -489,9 +496,9 @@ useEffect(() => {
         {/* Pagination */}
 
         {!loading && !error && pagination.total > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 p-4 sm:p-5">
-            <p className="text-xs text-slate-500 sm:text-sm">
-              Showing {(page - 1) * 20 + 1}–
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink-100 p-4 sm:p-5">
+            <p className="text-xs text-ink-500 sm:text-sm">
+              Showing {pagination.total ? (page - 1) * 20 + 1 : 0}–
               {Math.min(
                 page * 20,
                 pagination.total
@@ -510,12 +517,12 @@ useEffect(() => {
                   setLoading(true);
                   setPage((prev) => prev - 1);
                 }}
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                className="rounded-lg border border-ink-200 p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"
               >
                 <ChevronLeft size={19} />
               </button>
 
-              <span className="px-2 text-sm font-medium text-slate-600">
+              <span className="px-2 text-sm font-medium text-ink-600">
                 {page} /{" "}
                 {Math.max(
                   1,
@@ -531,7 +538,7 @@ useEffect(() => {
                   setLoading(true);
                   setPage((prev) => prev + 1);
                 }}
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                className="rounded-lg border border-ink-200 p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"
               >
                 <ChevronRight size={19} />
               </button>

@@ -107,17 +107,17 @@ export default function ResetPassword() {
   if (!isValidToken) {
     return (
       <div className="text-center">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold text-ink-900">
           Invalid Reset Link
         </h1>
 
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-ink-500">
           Please request a new password reset link.
         </p>
 
         <Link
           to="/forgot-password"
-          className="mt-6 inline-block rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white"
+          className="mt-6 inline-block rounded-xl bg-brand-600 px-5 py-3 font-semibold text-on-brand"
         >
           Request New Link
         </Link>
@@ -127,15 +127,15 @@ export default function ResetPassword() {
 
   return (
     <div>
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
         <ShieldCheck size={28} />
       </div>
 
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="text-3xl font-bold tracking-tight text-ink-900">
         Reset Password
       </h1>
 
-      <p className="mb-8 mt-3 text-sm text-slate-500">
+      <p className="mb-8 mt-3 text-sm text-ink-500">
         Create a new password for your SpendWise account.
       </p>
 
@@ -185,7 +185,7 @@ export default function ResetPassword() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 font-semibold text-on-brand transition hover:bg-brand-700 disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -204,14 +204,14 @@ export default function ResetPassword() {
 
       <Link
         to="/forgot-password"
-        className="mt-6 block text-center text-sm text-emerald-600 hover:underline"
+        className="mt-6 block text-center text-sm text-brand-600 hover:underline"
       >
         Request a new reset link
       </Link>
 
       <Link
         to="/login"
-        className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-slate-600 hover:text-emerald-600"
+        className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-ink-600 hover:text-brand-600"
       >
         <ArrowLeft size={17} />
 

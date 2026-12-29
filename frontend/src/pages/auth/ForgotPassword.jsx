@@ -51,21 +51,21 @@ export default function ForgotPassword() {
 
   return (
     <div>
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
         <KeyRound size={28} />
       </div>
 
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+      <h1 className="text-3xl font-bold tracking-tight text-ink-900">
         Forgot password?
       </h1>
 
-      <p className="mb-8 mt-3 text-sm leading-relaxed text-slate-500">
+      <p className="mb-8 mt-3 text-sm leading-relaxed text-ink-500">
         Enter your registered email address to receive
         a password reset link.
       </p>
 
       {message && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-700">
           <CheckCircle2 size={20} className="shrink-0" />
 
           <p>{message}</p>
@@ -96,7 +96,7 @@ export default function ForgotPassword() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 font-semibold text-on-brand transition hover:bg-brand-700 disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -115,7 +115,7 @@ export default function ForgotPassword() {
 
       <Link
         to="/login"
-        className="mt-8 flex items-center justify-center gap-2 text-sm font-medium text-slate-600 hover:text-emerald-600"
+        className="mt-8 flex items-center justify-center gap-2 text-sm font-medium text-ink-600 hover:text-brand-600"
       >
         <ArrowLeft size={17} />
 

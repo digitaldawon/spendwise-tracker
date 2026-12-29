@@ -18,29 +18,29 @@ export default function TransactionSummary({
       label: "Total Income",
       value: formatCurrency(summary?.totalIncome),
       icon: ArrowDownLeft,
-      color: "text-emerald-600",
-      background: "bg-emerald-50",
+      color: "text-income-600",
+      background: "bg-income-50",
     },
     {
       label: "Total Expenses",
       value: formatCurrency(summary?.totalExpense),
       icon: ArrowUpRight,
-      color: "text-red-600",
-      background: "bg-red-50",
+      color: "text-danger-600",
+      background: "bg-danger-50",
     },
     {
-      label: "Net Balance",
+      label: "Net cash flow",
       value: formatCurrency(summary?.balance),
       icon: Wallet,
-      color: "text-blue-600",
-      background: "bg-blue-50",
+      color: "text-brand-600",
+      background: "bg-brand-50",
     },
     {
       label: "Transactions",
       value: summary?.totalTransactions || 0,
       icon: ReceiptText,
-      color: "text-violet-600",
-      background: "bg-violet-50",
+      color: "text-accent-600",
+      background: "bg-accent-50",
     },
   ];
 
@@ -52,7 +52,7 @@ export default function TransactionSummary({
         return (
           <div
             key={card.label}
-            className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+            className="min-w-0 rounded-2xl border border-ink-200 bg-surface p-4 sm:p-5"
           >
             <div
               className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl ${card.background} ${card.color}`}
@@ -60,7 +60,7 @@ export default function TransactionSummary({
               <Icon size={21} />
             </div>
 
-            <p className="text-xs font-medium text-slate-500 sm:text-sm">
+            <p className="text-xs font-medium text-ink-500 sm:text-sm">
               {card.label}
             </p>
 

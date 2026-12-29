@@ -25,19 +25,19 @@ export default function ProtectedRoute() {
 
   if (authError) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-6 text-center">
-        <h2 className="text-xl font-bold text-slate-900">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-ink-50 px-6 text-center">
+        <h2 className="text-xl font-bold text-ink-900">
           Connection Error
         </h2>
 
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-ink-500">
           {authError}
         </p>
 
         <button
           type="button"
           onClick={checkAuth}
-          className="mt-6 flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="mt-6 flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-on-brand hover:bg-brand-700"
         >
           <RefreshCw size={18} />
           Try Again

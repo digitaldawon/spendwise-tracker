@@ -18,7 +18,7 @@ export default function InputField({
     <div className="space-y-2">
       <label
         htmlFor={id}
-        className="block text-sm font-medium text-slate-700"
+        className="block text-sm font-medium text-ink-700"
       >
         {label}
       </label>
@@ -27,7 +27,7 @@ export default function InputField({
         {Icon && (
           <Icon
             size={19}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-4 top-1/2 -tranink-y-1/2 text-ink-400"
           />
         )}
 
@@ -39,14 +39,14 @@ export default function InputField({
           }
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full rounded-xl border bg-white py-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-4 ${
+          className={`w-full rounded-xl border bg-surface py-3.5 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:ring-4 ${
             Icon ? "pl-12" : "pl-4"
           } ${
             isPassword ? "pr-12" : "pr-4"
           } ${
             error
-              ? "border-red-400 focus:ring-red-100"
-              : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10"
+              ? "border-danger-400 focus:ring-danger-100"
+              : "border-ink-200 focus:border-brand-500 focus:ring-brand-500/10"
           }`}
         />
 
@@ -57,7 +57,7 @@ export default function InputField({
             aria-label={
               showPassword ? "Hide password" : "Show password"
             }
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+            className="absolute right-4 top-1/2 -tranink-y-1/2 text-ink-400 hover:text-ink-700"
           >
             {showPassword ? (
               <EyeOff size={19} />
@@ -69,7 +69,7 @@ export default function InputField({
       </div>
 
       {error && (
-        <p id={`${id}-error`} className="text-xs text-red-500">
+        <p id={`${id}-error`} className="text-xs text-danger-500">
           {error}
         </p>
       )}

@@ -12,6 +12,9 @@ import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
+import financeRoutes from "./routes/finance.routes.js";
+
+import dailyItemsRoutes from "./routes/dailyItems.routes.js";
 
 const app = express();
 
@@ -102,6 +105,9 @@ app.use("/api/auth", authRoutes);
 
 // Transaction routes
 app.use("/api/transactions", transactionRoutes);
+app.use("/api/finance", financeRoutes);
+
+app.use("/api/daily-items", dailyItemsRoutes);
 
 // Error middleware
 app.use(notFound);

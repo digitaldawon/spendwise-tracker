@@ -6,6 +6,7 @@ import {
   Wallet,
   Layers,
   Settings,
+  ShoppingBag,
 } from "lucide-react";
 
 export const navigation = [
@@ -24,6 +25,11 @@ export const navigation = [
     path: "/analytics",
     icon: ChartNoAxesCombined,
   },
+  {
+  label: "Daily Items",
+  path: "/daily-items",
+  icon: ShoppingBag,
+},
   {
     label: "Budgets",
     path: "/budgets",
