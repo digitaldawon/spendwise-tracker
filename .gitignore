@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Google OAuth credentials
+client_secret*.json
+
+# Logs
+*.log
+
+# Vercel
+.vercel/
+
+# Operating system files
+.DS_Store
+Thumbs.db
