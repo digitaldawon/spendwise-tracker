@@ -1,16 +1,15 @@
-import { Link, useLocation } from "react-router-dom";
+﻿import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 
 import { navigation } from "../../constants/navigation";
 import Logo from "../ui/Logo";
 import useAuth from "../../hooks/useAuth";
-import LogoutButton from "../ui/LogoutButton";
+import MobileNavigation from "./MobileNavigation";
 
 export default function Header() {
   const { pathname } = useLocation();
   const { user } = useAuth();
 
-  // Supports main pages and nested routes
   const page = navigation.find(
     (item) =>
       pathname === item.path ||
@@ -25,20 +24,21 @@ export default function Header() {
     .join("");
 
   return (
-    <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-line bg-surface/95 backdrop-blur px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:px-8">
 
-      {/* Mobile logo */}
-      <Link to="/dashboard" className="lg:hidden">
-        <Logo className="!w-[72px]" />
-      </Link>
+      <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <MobileNavigation />
 
-      {/* Desktop page title */}
-      <p className="hidden lg:block text-sm font-semibold text-ink-700">
+        <Link to="/dashboard" aria-label="Dashboard">
+          <Logo className="!w-[72px]" />
+        </Link>
+      </div>
+
+      <p className="hidden text-sm font-semibold text-ink-700 lg:block">
         {page?.label || "Dashboard"}
       </p>
 
-      {/* User profile */}
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <Link
           to="/settings"
           className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-ink-50"
@@ -48,8 +48,8 @@ export default function Header() {
             {initials}
           </span>
 
-          <div className="hidden sm:block max-w-36 text-left">
-            <p className="truncate font-semibold text-sm text-ink-800">
+          <div className="hidden max-w-36 text-left sm:block">
+            <p className="truncate text-sm font-semibold text-ink-800">
               {user?.name || "User"}
             </p>
 
@@ -60,15 +60,11 @@ export default function Header() {
 
           <ChevronDown
             size={15}
-            className="text-ink-400 hidden sm:block"
+            className="hidden text-ink-400 sm:block"
           />
         </Link>
-
-        {/* Mobile logout */}
-        <div className="lg:hidden">
-          <LogoutButton compact />
-        </div>
       </div>
+
     </header>
   );
 }
