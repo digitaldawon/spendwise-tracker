@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://spendwise-tracker-hexz.onrender.com/"
+      "destination": "https://spendwise-tracker-hexz.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
