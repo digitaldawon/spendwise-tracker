@@ -1,4 +1,4 @@
-
+﻿
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -15,6 +15,7 @@ import transactionRoutes from "./routes/transaction.routes.js";
 import financeRoutes from "./routes/finance.routes.js";
 
 import dailyItemsRoutes from "./routes/dailyItems.routes.js";
+import debtRoutes from "./routes/debt.routes.js";
 
 const app = express();
 
@@ -108,6 +109,7 @@ app.use("/api/transactions", transactionRoutes);
 app.use("/api/finance", financeRoutes);
 
 app.use("/api/daily-items", dailyItemsRoutes);
+app.use("/api/debts", debtRoutes);
 
 // Error middleware
 app.use(notFound);

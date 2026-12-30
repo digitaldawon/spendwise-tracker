@@ -1,26 +1,53 @@
-
-import { useEffect, useRef, useState } from "react";
-
+﻿import { useEffect, useRef, useState } from "react";
 import {
   X,
   ArrowDownLeft,
   ArrowUpRight,
-  LoaderCircle,
+  Check,
+  CalendarDays,
+  Wallet,
 } from "lucide-react";
 
-import toast from "react-hot-toast";
-
-import {
-  transactionService,
-} from "../../services/transaction.service";
-
+import { transactionService } from "../../services/transaction.service";
 import {
   getLocalDate,
   formatPaymentMethod,
+  formatCurrency,
 } from "../../utils/formatters";
 
-const inputClass =
-  "w-full rounded-xl border border-ink-200 bg-surface px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+import useSubmission from "../../hooks/useSubmission";
+import SubmissionOverlay from "../ui/SubmissionOverlay";
+
+import {
+  prepareTransactionSound,
+  playTransactionSound,
+} from "../../utils/transactionSound";
+
+const inputClass = "field-input min-h-12 text-base sm:text-sm";
+
+function Field({ label, id, error, children }) {
+  return (
+    <div className="min-w-0">
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-semibold text-ink-700"
+      >
+        {label}
+      </label>
+
+      {children}
+
+      {error && (
+        <p
+          id={`${id}-error`}
+          className="mt-1.5 text-xs text-danger-600"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function TransactionModal({
   transaction,
@@ -36,7 +63,10 @@ export default function TransactionModal({
     amount: transaction?.amount?.toString() || "",
     category: transaction?.category || "",
     paymentMethod:
-      transaction?.paymentMethod || "upi",
+      transaction?.paymentMethod ||
+      (options?.paymentMethods?.includes("upi")
+        ? "upi"
+        : options?.paymentMethods?.[0] || ""),
     date: transaction
       ? getLocalDate(transaction.date)
       : getLocalDate(),
@@ -44,26 +74,23 @@ export default function TransactionModal({
   }));
 
   const [errors, setErrors] = useState({});
-  const [submitting, setSubmitting] = useState(false);
 
-  const categories =
-    options?.categories?.[formData.type] || [];
+  const { feedback, submitting, submit } = useSubmission();
 
-  const paymentMethods =
-    options?.paymentMethods || [];
+  const categories = options?.categories?.[formData.type] || [];
+  const paymentMethods = options?.paymentMethods || [];
+
+  const isExpense = formData.type === "expense";
 
   useEffect(() => {
     const dialog = dialogRef.current;
-
     dialog?.showModal();
 
-    return () => {
-      dialog?.close();
-    };
+    return () => dialog?.close();
   }, []);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => {
+    const { name, value } = event.target;
 
     setFormData((prev) => ({
       ...prev,
@@ -77,6 +104,8 @@ export default function TransactionModal({
   };
 
   const changeType = (type) => {
+    if (formData.type === type) return;
+
     setFormData((prev) => ({
       ...prev,
       type,
@@ -87,10 +116,10 @@ export default function TransactionModal({
   };
 
   const validate = () => {
-    const newErrors = {};
+    const nextErrors = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = "Enter a transaction title";
+      nextErrors.title = "Enter a transaction title";
     }
 
     if (
@@ -98,345 +127,328 @@ export default function TransactionModal({
       Number(formData.amount) <= 0 ||
       Number(formData.amount) > 1000000000
     ) {
-      newErrors.amount = "Enter a valid amount";
+      nextErrors.amount = "Enter a valid amount";
     }
 
     if (!categories.includes(formData.category)) {
-      newErrors.category = "Select a category";
+      nextErrors.category = "Select a category";
     }
 
     if (!paymentMethods.includes(formData.paymentMethod)) {
-      newErrors.paymentMethod =
-        "Select a payment method";
+      nextErrors.paymentMethod = "Select a payment method";
     }
 
     if (!formData.date) {
-      newErrors.date = "Select a date";
+      nextErrors.date = "Select a date";
     }
 
-    setErrors(newErrors);
+    setErrors(nextErrors);
 
-    return Object.keys(newErrors).length === 0;
+    const firstError = Object.keys(nextErrors)[0];
+
+    if (firstError) {
+      requestAnimationFrame(() => {
+        dialogRef.current
+          ?.querySelector(`[name="${firstError}"]`)
+          ?.focus();
+      });
+
+      return false;
+    }
+
+    return true;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
     if (submitting || !validate()) return;
 
-    setSubmitting(true);
+    prepareTransactionSound();
 
-    try {
-      const date =
-        transaction &&
-        getLocalDate(transaction.date) === formData.date
-          ? transaction.date
-          : new Date(
-              `${formData.date}T12:00:00+05:30`
-            ).toISOString();
+    await submit(
+      async () => {
+        const date =
+          transaction &&
+          getLocalDate(transaction.date) === formData.date
+            ? transaction.date
+            : new Date(
+                `${formData.date}T12:00:00+05:30`
+              ).toISOString();
 
-      const payload = {
-        ...formData,
-        title: formData.title.trim(),
-        amount: Number(formData.amount),
-        date,
-        notes: formData.notes.trim(),
-      };
+        const payload = {
+          ...formData,
+          title: formData.title.trim(),
+          amount: Number(formData.amount),
+          date,
+          notes: formData.notes.trim(),
+        };
 
-      const data = transaction
-        ? await transactionService.update(
-            transaction.id,
-            payload
-          )
-        : await transactionService.create(payload);
+        const data = transaction
+          ? await transactionService.update(
+              transaction.id,
+              payload
+            )
+          : await transactionService.create(payload);
 
-      toast.success(data.message);
+        playTransactionSound();
 
-      onSuccess();
-    } catch (error) {
-      toast.error(
-        error.response?.data?.message ||
-          "Unable to save transaction"
-      );
-    } finally {
-      setSubmitting(false);
-    }
+        return {
+          ...data,
+          message: transaction
+            ? "Transaction updated!"
+            : "Transaction successful!",
+        };
+      },
+      onSuccess,
+      "Saving transaction..."
+    );
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      onCancel={(e) => {
-        e.preventDefault();
+    <>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="transaction-modal-title"
+        className="transaction-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
 
-        if (!submitting) onClose();
-      }}
-      aria-labelledby="transaction-modal-title"
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-surface p-0 shadow-2xl backdrop:bg-ink-950/50"
-    >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-surface px-6 py-5">
-        <div>
-          <h2
-            id="transaction-modal-title"
-            className="text-xl font-bold text-ink-900"
-          >
-            {transaction
-              ? "Edit Transaction"
-              : "Add Transaction"}
-          </h2>
-
-          <p className="mt-1 text-sm text-ink-500">
-            Keep track of your money.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={submitting}
-          aria-label="Close modal"
-          className="rounded-lg p-2 text-ink-500 hover:bg-ink-100"
-        >
-          <X size={22} />
-        </button>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="space-y-5 p-6"
+          if (!submitting) onClose();
+        }}
       >
-        {/* Transaction type */}
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => changeType("expense")}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-              formData.type === "expense"
-                ? "border-danger-200 bg-danger-50 text-danger-600"
-                : "border-ink-200 text-ink-500"
-            }`}
-          >
-            <ArrowUpRight size={19} />
-            Expense
-          </button>
-
-          <button
-            type="button"
-            onClick={() => changeType("income")}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-              formData.type === "income"
-                ? "border-income-200 bg-income-50 text-income-600"
-                : "border-ink-200 text-ink-500"
-            }`}
-          >
-            <ArrowDownLeft size={19} />
-            Income
-          </button>
-        </div>
-
-        {/* Amount */}
-
-        <div>
-          <label
-            htmlFor="transaction-amount"
-            className="mb-2 block text-sm font-medium text-ink-700"
-          >
-            Amount
-          </label>
-
-          <div className="relative">
-            <span className="absolute left-4 top-1/2 -tranink-y-1/2 text-2xl font-semibold text-ink-400">
-              ₹
-            </span>
-
-            <input
-              id="transaction-amount"
-              type="number"
-              inputMode="decimal"
-              name="amount"
-              min="0.01"
-              step="0.01"
-              value={formData.amount}
-              onChange={handleChange}
-              placeholder="0.00"
-              className="w-full rounded-xl border border-ink-200 py-4 pl-11 pr-4 text-3xl font-bold text-ink-900 outline-none focus:border-brand-500"
-            />
-          </div>
-
-          {errors.amount && (
-            <p className="mt-1 text-xs text-danger-500">
-              {errors.amount}
-            </p>
-          )}
-        </div>
-
-        {/* Title */}
-
-        <div>
-          <label
-            htmlFor="transaction-title"
-            className="mb-2 block text-sm font-medium text-ink-700"
-          >
-            Transaction title
-          </label>
-
-          <input
-            id="transaction-title"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            placeholder="e.g. Morning tea"
-            maxLength={100}
-            className={inputClass}
-          />
-
-          {errors.title && (
-            <p className="mt-1 text-xs text-danger-500">
-              {errors.title}
-            </p>
-          )}
-        </div>
-
-        {/* Category and payment method */}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="transaction-category"
-              className="mb-2 block text-sm font-medium text-ink-700"
-            >
-              Category
-            </label>
-
-            <select
-              id="transaction-category"
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              <option value="">
-                Select category
-              </option>
-
-              {categories.map((category) => (
-                <option
-                  key={category}
-                  value={category}
-                >
-                  {category}
-                </option>
-              ))}
-            </select>
-
-            {errors.category && (
-              <p className="mt-1 text-xs text-danger-500">
-                {errors.category}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="transaction-payment"
-              className="mb-2 block text-sm font-medium text-ink-700"
-            >
-              Payment method
-            </label>
-
-            <select
-              id="transaction-payment"
-              name="paymentMethod"
-              value={formData.paymentMethod}
-              onChange={handleChange}
-              className={inputClass}
-            >
-              {paymentMethods.map((method) => (
-                <option key={method} value={method}>
-                  {formatPaymentMethod(method)}
-                </option>
-              ))}
-            </select>
-
-            {errors.paymentMethod && (
-              <p className="mt-1 text-xs text-danger-500">
-                {errors.paymentMethod}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Date */}
-
-        <div>
-          <label
-            htmlFor="transaction-date"
-            className="mb-2 block text-sm font-medium text-ink-700"
-          >
-            Transaction date
-          </label>
-
-          <input
-            id="transaction-date"
-            type="date"
-            name="date"
-            value={formData.date}
-            onChange={handleChange}
-            className={inputClass}
-          />
-
-          {errors.date && (
-            <p className="mt-1 text-xs text-danger-500">
-              {errors.date}
-            </p>
-          )}
-        </div>
-
-        {/* Notes */}
-
-        <div>
-          <label
-            htmlFor="transaction-notes"
-            className="mb-2 block text-sm font-medium text-ink-700"
-          >
-            Notes (optional)
-          </label>
-
-          <textarea
-            id="transaction-notes"
-            name="notes"
-            value={formData.notes}
-            onChange={handleChange}
-            placeholder="Add additional details..."
-            rows={3}
-            maxLength={500}
-            className={`${inputClass} resize-none`}
-          />
-        </div>
-
-        {/* Submit */}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3.5 text-sm font-semibold text-on-brand transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="transaction-form"
+          aria-busy={submitting}
         >
-          {submitting && (
-            <LoaderCircle
-              size={19}
-              className="animate-spin"
-            />
-          )}
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+            <div>
+              <h2
+                id="transaction-modal-title"
+                className="text-xl font-bold text-ink-900"
+              >
+                {transaction
+                  ? "Edit Transaction"
+                  : "Add Transaction"}
+              </h2>
 
-          {submitting
-            ? "Saving..."
-            : transaction
-              ? "Update Transaction"
-              : "Save Transaction"}
-        </button>
-      </form>
-    </dialog>
+              <p className="mt-1 text-xs text-ink-500">
+                {transaction
+                  ? "Update your transaction details"
+                  : "Record your income or expense"}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onClose}
+              aria-label="Close transaction form"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-50 text-ink-600 hover:bg-ink-100"
+            >
+              <X size={23} />
+            </button>
+          </div>
+
+          <div className="transaction-form-body space-y-5 px-4 py-5 sm:px-6">
+
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-ink-50 p-1.5">
+              <button
+                type="button"
+                aria-pressed={isExpense}
+                onClick={() => changeType("expense")}
+                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
+                  isExpense
+                    ? "bg-brand-800 text-on-brand shadow-sm"
+                    : "text-ink-600 hover:bg-surface"
+                }`}
+              >
+                <ArrowUpRight size={20} />
+                Expense
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={!isExpense}
+                onClick={() => changeType("income")}
+                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
+                  !isExpense
+                    ? "bg-income-600 text-on-brand shadow-sm"
+                    : "text-ink-600 hover:bg-surface"
+                }`}
+              >
+                <ArrowDownLeft size={20} />
+                Income
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-brand-100 bg-brand-50 px-4 py-5 text-center">
+              <label
+                htmlFor="transaction-amount"
+                className="text-sm font-medium text-brand-800"
+              >
+                Enter amount
+              </label>
+
+              <div className="mt-2 flex items-center gap-3 rounded-xl border border-brand-200 bg-surface px-4 py-3 focus-within:ring-2 focus-within:ring-brand-200">
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-3xl font-semibold text-brand-600"
+                >
+                  {"\u20B9"}
+                </span>
+
+                <input
+                  id="transaction-amount"
+                  name="amount"
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={13}
+                  value={formData.amount}
+                  onChange={handleChange}
+                  placeholder="0.00"
+                  aria-invalid={Boolean(errors.amount)}
+                  aria-describedby={errors.amount ? "transaction-amount-error" : undefined}
+                  className="min-w-0 w-full bg-transparent text-3xl font-bold tabular-nums text-brand-900 outline-none sm:text-4xl"
+                />
+              </div>
+
+              {errors.amount && (
+                <p id="transaction-amount-error" className="mt-2 text-xs text-danger-600">
+                  {errors.amount}
+                </p>
+              )}
+            </div>
+
+            <Field label="Transaction name" id="transaction-title" error={errors.title}>
+              <input
+                id="transaction-title"
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                placeholder="e.g. Groceries, petrol, salary"
+                maxLength={100}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "transaction-title-error" : undefined}
+                className={inputClass}
+              />
+            </Field>
+
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Category" id="transaction-category" error={errors.category}>
+                <select
+                  id="transaction-category"
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.category)}
+                  aria-describedby={errors.category ? "transaction-category-error" : undefined}
+                  className={inputClass}
+                >
+                  <option value="">
+                    Select category
+                  </option>
+
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Payment method" id="transaction-payment" error={errors.paymentMethod}>
+                <div className="relative">
+                  <Wallet
+                    size={18}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
+                  />
+
+                  <select
+                    id="transaction-payment"
+                    name="paymentMethod"
+                    value={formData.paymentMethod}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(errors.paymentMethod)}
+                    aria-describedby={errors.paymentMethod ? "transaction-payment-error" : undefined}
+                    className={`${inputClass} pl-10`}
+                  >
+                    <option value="">
+                      Select payment method
+                    </option>
+
+                    {paymentMethods.map((method) => (
+                      <option key={method} value={method}>
+                        {formatPaymentMethod(method)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </Field>
+            </div>
+
+            <Field label="Transaction date" id="transaction-date" error={errors.date}>
+              <div className="relative">
+                <CalendarDays
+                  size={18}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
+                />
+
+                <input
+                  id="transaction-date"
+                  name="date"
+                  type="date"
+                  value={formData.date}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.date)}
+                  aria-describedby={errors.date ? "transaction-date-error" : undefined}
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+            </Field>
+
+            <Field label="Notes (optional)" id="transaction-notes">
+              <textarea
+                id="transaction-notes"
+                name="notes"
+                rows={3}
+                maxLength={500}
+                value={formData.notes}
+                onChange={handleChange}
+                placeholder="Add additional details..."
+                className={`${inputClass} resize-none`}
+              />
+            </Field>
+          </div>
+
+          <div className="transaction-form-footer shrink-0 border-t border-line px-4 pt-3 sm:px-6">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary min-h-13 w-full text-base"
+            >
+              <Check size={21} />
+              {submitting
+                ? "Saving..."
+                : transaction
+                  ? "Update Transaction"
+                  : "Save Transaction"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      <SubmissionOverlay
+        feedback={feedback}
+        detail={formatCurrency(Number(formData.amount))}
+        successCaption={
+          isExpense
+            ? "Expense recorded successfully"
+            : "Income recorded successfully"
+        }
+      />
+    </>
   );
 }

@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -7,6 +6,7 @@ import {
   Layers,
   Settings,
   ShoppingBag,
+  HandCoins,
 } from "lucide-react";
 
 export const navigation = [
@@ -26,10 +26,15 @@ export const navigation = [
     icon: ChartNoAxesCombined,
   },
   {
-  label: "Daily Items",
-  path: "/daily-items",
-  icon: ShoppingBag,
-},
+    label: "Daily Items",
+    path: "/daily-items",
+    icon: ShoppingBag,
+  },
+  {
+    label: "Debts & Dues",
+    path: "/debts",
+    icon: HandCoins,
+  },
   {
     label: "Budgets",
     path: "/budgets",

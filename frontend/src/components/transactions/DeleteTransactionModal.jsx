@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useRef, useState } from "react";
 import { Trash2, LoaderCircle } from "lucide-react";
 
@@ -57,7 +57,7 @@ export default function DeleteTransactionModal({
 
         if (!deleting) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-ink-950/50"
+      className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-ink-950/50"
     >
       <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-danger-50 text-danger-600">
         <Trash2 size={26} />

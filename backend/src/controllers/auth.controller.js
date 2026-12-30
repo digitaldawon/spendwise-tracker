@@ -522,3 +522,101 @@ export const linkGoogleAccount = asyncHandler(
     });
   }
 );
+
+
+export const updateProfile = asyncHandler(
+  async (req, res) => {
+    if (!req.is("application/json")) {
+      throw new AppError(
+        "Content-Type must be application/json",
+        415
+      );
+    }
+
+    const user = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        tokenVersion: req.user.tokenVersion,
+      },
+      {
+        $set: {
+          name: req.body.name,
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      }
+    );
+
+    if (!user) {
+      throw new AppError("Session expired", 401);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      user: getPublicUser(user),
+    });
+  }
+);
+
+
+export const updateReportPreference = asyncHandler(
+  async (req, res) => {
+
+    if (!req.is("application/json")) {
+      throw new AppError(
+        "Content-Type must be application/json",
+        415
+      );
+    }
+
+    const { enabled } = req.body;
+
+    if (enabled && !req.user.isEmailVerified) {
+      throw new AppError(
+        "Verify your email before enabling daily reports",
+        400
+      );
+    }
+
+    const user = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        tokenVersion: req.user.tokenVersion,
+
+        ...(enabled
+          ? { isEmailVerified: true }
+          : {}),
+      },
+      {
+        $set: {
+          "emailNotifications.dailySummary": enabled,
+          "emailNotifications.summaryTime": "23:55",
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      }
+    );
+
+    if (!user) {
+      throw new AppError(
+        "Account or session has changed",
+        409
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+
+      message: enabled
+        ? "Daily PDF reports enabled"
+        : "Daily PDF reports disabled",
+
+      user: getPublicUser(user),
+    });
+  }
+);

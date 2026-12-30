@@ -1,4 +1,4 @@
-
+﻿
 import api from "./api";
 
 export const authService = {
@@ -18,8 +18,37 @@ export const authService = {
   },
 
   async getMe() {
-    const response = await api.get("/auth/me");
-    return response.data;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await api.get("/auth/me", {
+          timeout: 75000,
+        });
+
+        if (
+          response.data?.success !== true ||
+          !response.data?.user?.id
+        ) {
+          throw new Error("Authentication service unavailable");
+        }
+
+        return response.data;
+      } catch (error) {
+        const status = error.response?.status;
+
+        const retryable =
+          !status ||
+          status === 408 ||
+          status >= 500;
+
+        if (!retryable || attempt === 1) {
+          throw error;
+        }
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1500)
+        );
+      }
+    }
   },
 
   async logoutAll() {
@@ -37,6 +66,23 @@ async googleLogin(credential) {
   return response.data;
 },
 
+async updateProfile(data) {
+  const response = await api.patch(
+    "/auth/profile",
+    data
+  );
+
+  return response.data;
+},
+
+async updateReportPreference(enabled) {
+  const response = await api.patch(
+    "/auth/report-preference",
+    { enabled }
+  );
+
+  return response.data;
+},
 
 async linkGoogleAccount(data) {
   const response = await api.post(

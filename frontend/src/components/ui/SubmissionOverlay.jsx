@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+﻿import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
 
 export default function SubmissionOverlay({
   feedback,
+  detail,
+  successCaption,
 }) {
   const dialogRef = useRef(null);
 
@@ -11,6 +13,8 @@ export default function SubmissionOverlay({
 
   useEffect(() => {
     const dialog = dialogRef.current;
+
+    if (!dialog) return;
 
     if (open && !dialog.open) {
       dialog.showModal();
@@ -24,9 +28,13 @@ export default function SubmissionOverlay({
   return (
     <dialog
       ref={dialogRef}
-      className="submission-overlay"
+      className={
+        detail
+          ? "submission-overlay transaction-success-overlay"
+          : "submission-overlay"
+      }
       aria-label="Submission status"
-      onCancel={(e) => e.preventDefault()}
+      onCancel={(event) => event.preventDefault()}
     >
       <div
         className="submission-content"
@@ -45,9 +53,15 @@ export default function SubmissionOverlay({
           {feedback?.message || "Saving your data..."}
         </h2>
 
+        {success && detail && (
+          <div className="submission-amount">
+            {detail}
+          </div>
+        )}
+
         <p>
           {success
-            ? "Your changes have been saved."
+            ? successCaption || "Your changes have been saved."
             : "Please wait while we process your request."}
         </p>
       </div>

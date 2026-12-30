@@ -1,25 +1,24 @@
-
+﻿import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  useEffect,
-  useState,
-} from "react";
 
 import {
   Plus,
   Search,
+  SlidersHorizontal,
   LoaderCircle,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Wallet,
+  ReceiptText,
 } from "lucide-react";
 
-import {
-  transactionService,
-} from "../../services/transaction.service";
+import { transactionService } from "../../services/transaction.service";
+import { formatCurrency } from "../../utils/formatters";
 
-import TransactionSummary from "../../components/transactions/TransactionSummary";
-import TransactionList from "../../components/transactions/TransactionList";
+import TransactionActivityList from "../../components/transactions/TransactionActivityList";
 import TransactionModal from "../../components/transactions/TransactionModal";
 import DeleteTransactionModal from "../../components/transactions/DeleteTransactionModal";
 
@@ -30,11 +29,73 @@ const initialSummary = {
   totalTransactions: 0,
 };
 
-const filterClass =
-  "w-full rounded-xl border border-ink-200 bg-surface px-4 py-3 text-sm text-ink-700 outline-none focus:border-brand-500";
+const fieldClass = "field-input min-h-11 text-base sm:text-sm";
+
+function ActivitySummary({ summary, loading }) {
+  const cards = [
+    {
+      label: "Income",
+      value: formatCurrency(summary.totalIncome),
+      icon: ArrowDownLeft,
+      color: "text-income-600",
+      background: "bg-income-50",
+    },
+    {
+      label: "Expenses",
+      value: formatCurrency(summary.totalExpense),
+      icon: ArrowUpRight,
+      color: "text-danger-600",
+      background: "bg-danger-50",
+    },
+    {
+      label: "Net cash flow",
+      value: formatCurrency(summary.balance),
+      icon: Wallet,
+      color: "text-brand-800",
+      background: "bg-brand-50",
+    },
+    {
+      label: "Transactions",
+      value: summary.totalTransactions,
+      icon: ReceiptText,
+      color: "text-accent-700",
+      background: "bg-accent-50",
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {cards.map(({ label, value, icon: Icon, color, background }) => (
+        <div
+          key={label}
+          className="min-w-0 rounded-2xl border border-line bg-surface p-3.5 shadow-panel sm:p-4"
+        >
+          <div className="flex items-center gap-2">
+            <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${background} ${color}`}>
+              <Icon size={17} />
+            </span>
+
+            <p className="text-xs font-medium text-ink-500">
+              {label}
+            </p>
+          </div>
+
+          {loading ? (
+            <div className="mt-3 h-6 w-3/4 rounded bg-ink-100 motion-safe:animate-pulse" />
+          ) : (
+            <p className={`mt-3 break-words text-lg font-bold tabular-nums sm:text-xl ${color}`}>
+              {value}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Transactions() {
   const [searchParams, setSearchParams] = useSearchParams();
+
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(initialSummary);
   const [options, setOptions] = useState(null);
@@ -44,15 +105,15 @@ export default function Transactions() {
   const [optionsError, setOptionsError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] =
-    useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [type, setType] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("newest");
-
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -65,33 +126,31 @@ export default function Transactions() {
     hasPreviousPage: false,
   });
 
-  const [modalOpen, setModalOpen] = useState(() => searchParams.get("add") === "1");
+  const [modalOpen, setModalOpen] = useState(
+    () => searchParams.get("add") === "1"
+  );
+
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
-  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const value = search.trim();
 
-useEffect(() => {
-  const timer = setTimeout(() => {
-    const value = search.trim();
+      if (value !== debouncedSearch) {
+        setDebouncedSearch(value);
+        setPage(1);
+        setLoading(true);
+      }
+    }, 350);
 
-    if (value !== debouncedSearch) {
-      setDebouncedSearch(value);
-      setPage(1);
-      setLoading(true);
-    }
-  }, 350);
-
-  return () => clearTimeout(timer);
-}, [search, debouncedSearch]);
-
-  // Fetch available categories and payment methods
+    return () => clearTimeout(timer);
+  }, [search, debouncedSearch]);
 
   useEffect(() => {
     let active = true;
 
-    transactionService
-      .getOptions()
+    transactionService.getOptions()
       .then((data) => {
         if (!active) return;
 
@@ -100,9 +159,7 @@ useEffect(() => {
       })
       .catch(() => {
         if (active) {
-          setOptionsError(
-            "Unable to load transaction options."
-          );
+          setOptionsError("Unable to load transaction options.");
         }
       });
 
@@ -110,8 +167,6 @@ useEffect(() => {
       active = false;
     };
   }, [refreshKey]);
-
-  // Fetch transactions
 
   useEffect(() => {
     let active = true;
@@ -123,12 +178,8 @@ useEffect(() => {
     };
 
     if (type) params.type = type;
-
     if (category) params.category = category;
-
-    if (debouncedSearch) {
-      params.search = debouncedSearch;
-    }
+    if (debouncedSearch) params.search = debouncedSearch;
 
     if (startDate) {
       params.startDate = new Date(
@@ -142,23 +193,17 @@ useEffect(() => {
       ).toISOString();
     }
 
-    transactionService
-      .getAll(params)
+    transactionService.getAll(params)
       .then((data) => {
         if (!active) return;
 
         setTransactions(data.transactions);
-        setSummary(data.summary);
+        setSummary(data.summary || initialSummary);
         setPagination(data.pagination);
         setError("");
 
-        if (
-          page > 1 &&
-          page > data.pagination.totalPages
-        ) {
-          setPage(
-            Math.max(1, data.pagination.totalPages)
-          );
+        if (page > 1 && page > data.pagination.totalPages) {
+          setPage(Math.max(1, data.pagination.totalPages));
         }
       })
       .catch((err) => {
@@ -166,7 +211,7 @@ useEffect(() => {
 
         setError(
           err.response?.data?.message ||
-            "Unable to load transactions."
+          "Unable to load transactions."
         );
       })
       .finally(() => {
@@ -187,16 +232,15 @@ useEffect(() => {
     refreshKey,
   ]);
 
+  const refresh = () => {
+    setLoading(true);
+    setRefreshKey((prev) => prev + 1);
+  };
+
   const changeFilter = (setter, value) => {
     setLoading(true);
     setPage(1);
     setter(value);
-    setRefreshKey((prev) => prev + 1);
-  };
-
-  const refresh = () => {
-    setLoading(true);
-    setRefreshKey((prev) => prev + 1);
   };
 
   const resetFilters = () => {
@@ -208,18 +252,7 @@ useEffect(() => {
     setStartDate("");
     setEndDate("");
     setPage(1);
-
     refresh();
-  };
-
-  const openAddModal = () => {
-    setEditing(null);
-    setModalOpen(true);
-  };
-
-  const openEditModal = (transaction) => {
-    setEditing(transaction);
-    setModalOpen(true);
   };
 
   const closeModal = () => {
@@ -228,6 +261,7 @@ useEffect(() => {
       next.delete("add");
       setSearchParams(next, { replace: true });
     }
+
     setEditing(null);
     setModalOpen(false);
   };
@@ -235,11 +269,6 @@ useEffect(() => {
   const handleSaveSuccess = () => {
     closeModal();
     setPage(1);
-    refresh();
-  };
-
-  const handleDeleteSuccess = () => {
-    setDeleting(null);
     refresh();
   };
 
@@ -252,37 +281,52 @@ useEffect(() => {
         ]),
       ];
 
-  return (
-    <div className="space-y-6">
-      {/* Page heading */}
+  const filterCount =
+    Number(Boolean(category)) +
+    Number(Boolean(startDate)) +
+    Number(Boolean(endDate)) +
+    Number(sort !== "newest");
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+  const hasFilters = Boolean(
+    search || type || filterCount
+  );
+
+  return (
+    <div className="min-w-0 space-y-5">
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">
             Transactions
           </h1>
 
-          <p className="mt-2 text-sm text-ink-500">
-            Manage and track your daily income and
-            expenses.
+          <p className="mt-1 text-xs text-ink-500 sm:text-sm">
+            Track your income and expenses.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={openAddModal}
           disabled={!options}
-          className="flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-on-brand transition hover:bg-brand-700 disabled:opacity-50"
+          aria-label="Add transaction"
+          onClick={() => {
+            setEditing(null);
+            setModalOpen(true);
+          }}
+          className="btn-primary min-h-11 shrink-0"
         >
           <Plus size={20} />
-          Add Transaction
+
+          <span className="sm:hidden">Add</span>
+
+          <span className="hidden sm:inline">
+            Add Transaction
+          </span>
         </button>
       </div>
 
-      {/* Options error */}
-
       {optionsError && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-200 bg-danger-50 p-4 text-sm text-danger-600">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-600">
           {optionsError}
 
           <button
@@ -295,239 +339,301 @@ useEffect(() => {
         </div>
       )}
 
-      {/* Summary cards */}
+      {!error && (
+        <ActivitySummary
+          summary={summary}
+          loading={loading}
+        />
+      )}
 
-      {!loading && !error && <TransactionSummary summary={summary} />}
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-panel">
 
-      {/* Transaction container */}
-
-      <div className="overflow-hidden rounded-2xl border border-ink-200 bg-surface">
-        {/* Filters */}
-
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
+        <div className="space-y-3 p-3 sm:p-5">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
               <Search
-                size={19}
-                className="absolute left-3.5 top-1/2 -tranink-y-1/2 text-ink-400"
+                size={18}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
               />
 
               <input
                 type="search"
                 aria-label="Search transactions"
                 value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
-                placeholder="Search transactions..."
-                className={`${filterClass} pl-10`}
-              />
-            </div>
-
-            <select
-              aria-label="Transaction type"
-              value={type}
-              onChange={(e) => {
-                setCategory("");
-                changeFilter(setType, e.target.value);
-              }}
-              className={filterClass}
-            >
-              <option value="">All Types</option>
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-            </select>
-
-            <select
-              aria-label="Category"
-              value={category}
-              onChange={(e) =>
-                changeFilter(
-                  setCategory,
-                  e.target.value
-                )
-              }
-              className={filterClass}
-            >
-              <option value="">
-                All Categories
-              </option>
-
-              {categories.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Sort transactions"
-              value={sort}
-              onChange={(e) =>
-                changeFilter(setSort, e.target.value)
-              }
-              className={filterClass}
-            >
-              <option value="newest">
-                Newest First
-              </option>
-
-              <option value="oldest">
-                Oldest First
-              </option>
-
-              <option value="highest">
-                Highest Amount
-              </option>
-
-              <option value="lowest">
-                Lowest Amount
-              </option>
-            </select>
-          </div>
-
-          {/* Date filters */}
-
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-32 flex-1 sm:flex-none">
-              <label
-                htmlFor="start-date"
-                className="mb-1.5 block text-xs font-medium text-ink-500"
-              >
-                From
-              </label>
-
-              <input
-                id="start-date"
-                type="date"
-                value={startDate}
-                max={endDate || undefined}
-                onChange={(e) =>
-                  changeFilter(
-                    setStartDate,
-                    e.target.value
-                  )
-                }
-                className={filterClass}
-              />
-            </div>
-
-            <div className="min-w-32 flex-1 sm:flex-none">
-              <label
-                htmlFor="end-date"
-                className="mb-1.5 block text-xs font-medium text-ink-500"
-              >
-                To
-              </label>
-
-              <input
-                id="end-date"
-                type="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={(e) =>
-                  changeFilter(
-                    setEndDate,
-                    e.target.value
-                  )
-                }
-                className={filterClass}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search transactions"
+                className={`${fieldClass} pl-10`}
               />
             </div>
 
             <button
               type="button"
-              onClick={resetFilters}
-              className="rounded-xl border border-ink-200 px-4 py-3 text-sm font-medium text-ink-600 hover:bg-ink-50"
+              aria-expanded={filtersOpen}
+              aria-label="Advanced filters"
+              onClick={() => setFiltersOpen((value) => !value)}
+              className={`flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold ${
+                filtersOpen || filterCount
+                  ? "border-brand-200 bg-brand-50 text-brand-700"
+                  : "border-line text-ink-600 hover:bg-ink-50"
+              }`}
             >
-              Reset Filters
+              <SlidersHorizontal size={18} />
+
+              <span className="hidden sm:inline">Filters</span>
+
+              {filterCount > 0 && (
+                <span className="rounded-full bg-brand-700 px-1.5 text-xs text-on-brand">
+                  {filterCount}
+                </span>
+              )}
             </button>
 
             <button
               type="button"
-              onClick={refresh}
               aria-label="Refresh transactions"
-              className="rounded-xl border border-ink-200 p-3 text-ink-500 hover:bg-ink-50"
+              onClick={refresh}
+              disabled={loading}
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line text-ink-500 hover:bg-ink-50 disabled:opacity-50"
             >
-              <RefreshCw size={19} />
+              <RefreshCw
+                size={18}
+                className={loading ? "animate-spin" : ""}
+              />
             </button>
           </div>
 
-          <p className="text-xs text-ink-400">
-            Summary totals reflect the selected filters.
-          </p>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink-50 p-1">
+            {[
+              { label: "All", value: "" },
+              { label: "Income", value: "income" },
+              { label: "Expense", value: "expense" },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                aria-pressed={type === item.value}
+                onClick={() => {
+                  if (type === item.value) return;
+
+                  setCategory("");
+                  changeFilter(setType, item.value);
+                }}
+                className={`min-h-10 rounded-lg px-2 text-sm font-semibold transition-colors ${
+                  type === item.value
+                    ? "bg-brand-800 text-on-brand shadow-sm"
+                    : "text-ink-600 hover:bg-surface"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {filtersOpen && (
+            <div className="rounded-2xl border border-line bg-canvas p-3 sm:p-4">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="filter-category"
+                    className="mb-1.5 block text-xs font-semibold text-ink-600"
+                  >
+                    Category
+                  </label>
+
+                  <select
+                    id="filter-category"
+                    value={category}
+                    onChange={(event) =>
+                      changeFilter(setCategory, event.target.value)
+                    }
+                    className={fieldClass}
+                  >
+                    <option value="">All categories</option>
+
+                    {categories.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="filter-sort"
+                    className="mb-1.5 block text-xs font-semibold text-ink-600"
+                  >
+                    Sort by
+                  </label>
+
+                  <select
+                    id="filter-sort"
+                    value={sort}
+                    onChange={(event) =>
+                      changeFilter(setSort, event.target.value)
+                    }
+                    className={fieldClass}
+                  >
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="highest">Highest amount</option>
+                    <option value="lowest">Lowest amount</option>
+                  </select>
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="start-date"
+                    className="mb-1.5 block text-xs font-semibold text-ink-600"
+                  >
+                    From date
+                  </label>
+
+                  <input
+                    id="start-date"
+                    type="date"
+                    max={endDate || undefined}
+                    value={startDate}
+                    onChange={(event) => {
+                      const value = event.target.value;
+
+                      if (endDate && value > endDate) {
+                        setEndDate("");
+                      }
+
+                      changeFilter(setStartDate, value);
+                    }}
+                    className={fieldClass}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label
+                    htmlFor="end-date"
+                    className="mb-1.5 block text-xs font-semibold text-ink-600"
+                  >
+                    To date
+                  </label>
+
+                  <input
+                    id="end-date"
+                    type="date"
+                    min={startDate || undefined}
+                    value={endDate}
+                    onChange={(event) => {
+                      const value = event.target.value;
+
+                      if (value && startDate && value < startDate) {
+                        setStartDate("");
+                      }
+
+                      changeFilter(setEndDate, value);
+                    }}
+                    className={fieldClass}
+                  />
+                </div>
+
+              </div>
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="btn-secondary mr-2"
+                >
+                  Reset all
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="btn-primary"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-ink-500">
+              {hasFilters
+                ? "Showing filtered transactions"
+                : "All transactions"}
+            </p>
+
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs font-semibold text-brand-700"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Loading and errors */}
-
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-20">
-            <LoaderCircle
-              size={30}
-              className="animate-spin text-brand-600"
-            />
+          <div className="flex flex-col items-center justify-center gap-3 border-t border-line py-16">
+            <LoaderCircle size={28} className="animate-spin text-brand-600" />
 
             <p className="text-sm text-ink-500">
               Loading transactions...
             </p>
           </div>
         ) : error ? (
-          <div className="px-5 py-16 text-center">
-            <p className="text-sm text-danger-500">
+          <div className="border-t border-line p-10 text-center">
+            <p className="text-sm text-danger-600">
               {error}
             </p>
 
             <button
               type="button"
               onClick={refresh}
-              className="mt-4 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-medium text-on-brand"
+              className="btn-primary mt-4"
             >
               Try Again
             </button>
           </div>
         ) : (
-          <TransactionList
+          <TransactionActivityList
             transactions={transactions}
-            onEdit={openEditModal}
+            onEdit={(item) => {
+              setEditing(item);
+              setModalOpen(true);
+            }}
             onDelete={setDeleting}
           />
         )}
 
-        {/* Pagination */}
-
         {!loading && !error && pagination.total > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink-100 p-4 sm:p-5">
-            <p className="text-xs text-ink-500 sm:text-sm">
-              Showing {pagination.total ? (page - 1) * 20 + 1 : 0}–
-              {Math.min(
-                page * 20,
-                pagination.total
-              )}{" "}
-              of {pagination.total} transactions
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-3 sm:p-5">
+            <span className="text-xs text-ink-500">
+              {Math.min((page - 1) * 20 + 1, pagination.total)}
+              {"\u2013"}
+              {Math.min(page * 20, pagination.total)}
+              {" of "}
+              {pagination.total}
+            </span>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 aria-label="Previous page"
-                disabled={
-                  !pagination.hasPreviousPage
-                }
+                disabled={!pagination.hasPreviousPage}
                 onClick={() => {
                   setLoading(true);
                   setPage((prev) => prev - 1);
                 }}
-                className="rounded-lg border border-ink-200 p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"
+                className="flex size-11 items-center justify-center rounded-xl border border-line text-ink-600 disabled:opacity-30"
               >
                 <ChevronLeft size={19} />
               </button>
 
-              <span className="px-2 text-sm font-medium text-ink-600">
-                {page} /{" "}
-                {Math.max(
-                  1,
-                  pagination.totalPages
-                )}
+              <span className="text-sm font-semibold text-ink-600">
+                {page} / {Math.max(1, pagination.totalPages)}
               </span>
 
               <button
@@ -538,16 +644,14 @@ useEffect(() => {
                   setLoading(true);
                   setPage((prev) => prev + 1);
                 }}
-                className="rounded-lg border border-ink-200 p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"
+                className="flex size-11 items-center justify-center rounded-xl border border-line text-ink-600 disabled:opacity-30"
               >
                 <ChevronRight size={19} />
               </button>
             </div>
           </div>
         )}
-      </div>
-
-      {/* Add/Edit modal */}
+      </section>
 
       {modalOpen && options && (
         <TransactionModal
@@ -559,13 +663,14 @@ useEffect(() => {
         />
       )}
 
-      {/* Delete modal */}
-
       {deleting && (
         <DeleteTransactionModal
           transaction={deleting}
           onClose={() => setDeleting(null)}
-          onSuccess={handleDeleteSuccess}
+          onSuccess={() => {
+            setDeleting(null);
+            refresh();
+          }}
         />
       )}
     </div>

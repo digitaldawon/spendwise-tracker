@@ -1,8 +1,8 @@
-
-import {
+﻿import {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 
 import { AuthContext } from "./authContext";
@@ -14,153 +14,232 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
-  // Initial authentication check
-  useEffect(() => {
-    let active = true;
+  const userRef = useRef(null);
+  const pendingCheck = useRef(null);
+  const sessionVersion = useRef(0);
 
+  const updateSession = useCallback((nextUser) => {
+    sessionVersion.current += 1;
+    pendingCheck.current = null;
+    userRef.current = nextUser;
+
+    setUser(nextUser);
+    setAuthError(null);
+    setLoading(false);
+  }, []);
+
+  const updateReportPreference = useCallback(
+  async (enabled) => {
+
+    const data =
+      await authService.updateReportPreference(enabled);
+
+    setUser((currentUser) =>
+      currentUser?.id === data.user.id
+        ? { ...currentUser, ...data.user }
+        : currentUser
+    );
+
+    return data;
+  },
+  []
+);
+
+  const checkAuth = useCallback((options = {}) => {
+    const background = options.background === true;
+
+    if (pendingCheck.current) {
+      return pendingCheck.current;
+    }
+
+    if (!background || !userRef.current) {
+      setLoading(true);
+      setAuthError(null);
+    }
+
+    const version = sessionVersion.current;
+
+    const request = (async () => {
+      try {
+        const data = await authService.getMe();
+
+        if (version !== sessionVersion.current) return;
+
+        userRef.current = data.user;
+        setUser(data.user);
+        setAuthError(null);
+
+      } catch (error) {
+        if (version !== sessionVersion.current) return;
+
+        if (error.response?.status === 401) {
+          userRef.current = null;
+          setUser(null);
+          setAuthError(null);
+        } else if (!userRef.current) {
+          setAuthError(
+            "Unable to connect to SpendWise. Please try again."
+          );
+        }
+
+        // Keep an existing session on temporary
+        // network or server failures.
+
+      } finally {
+        if (version === sessionVersion.current) {
+          setLoading(false);
+        }
+
+        if (pendingCheck.current === request) {
+          pendingCheck.current = null;
+        }
+      }
+    })();
+
+    pendingCheck.current = request;
+
+    return request;
+  }, []);
+
+  useEffect(() => {
     const interceptor = api.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (active && error.response?.status === 401) {
-          setUser(null);
+        const url = String(error.config?.url || "")
+          .split("?")[0]
+          .replace(/\/+$/, "");
+
+        const excluded =
+          /(?:^|\/)auth\/(me|login|register|google|forgot-password|reset-password|logout)$/.test(url);
+
+        if (
+          error.response?.status === 401 &&
+          userRef.current &&
+          !excluded
+        ) {
+          void checkAuth({ background: true });
         }
 
         return Promise.reject(error);
       }
     );
 
-    authService
-      .getMe()
-      .then((data) => {
-        if (!active) return;
+    const handleResume = () => {
+      if (
+        document.visibilityState === "visible" &&
+        userRef.current
+      ) {
+        void checkAuth({ background: true });
+      }
+    };
 
-        setUser(data.user);
-        setAuthError(null);
-      })
-      .catch((error) => {
-        if (!active) return;
+    document.addEventListener(
+      "visibilitychange",
+      handleResume
+    );
 
-        setUser(null);
+    window.addEventListener("online", handleResume);
 
-        if (error.response?.status !== 401) {
-          setAuthError(
-            "Unable to connect to SpendWise. Please try again."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+    void checkAuth();
 
     return () => {
-      active = false;
+      sessionVersion.current += 1;
+      pendingCheck.current = null;
+
       api.interceptors.response.eject(interceptor);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleResume
+      );
+
+      window.removeEventListener("online", handleResume);
     };
-  }, []);
+  }, [checkAuth]);
 
-  // Manual authentication retry
-  const checkAuth = useCallback(async () => {
-    setLoading(true);
-    setAuthError(null);
-
-    try {
-      const data = await authService.getMe();
-
-      setUser(data.user);
-    } catch (error) {
-      setUser(null);
-
-      if (error.response?.status !== 401) {
-        setAuthError(
-          "Unable to connect to SpendWise. Please try again."
-        );
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Register
   const register = async (formData) => {
     const data = await authService.register(formData);
 
-    setUser(data.user);
-    setAuthError(null);
+    updateSession(data.user);
 
     return data;
   };
 
-  // Login
   const login = async (formData) => {
     const data = await authService.login(formData);
 
-    setUser(data.user);
-    setAuthError(null);
+    updateSession(data.user);
 
     return data;
   };
 
-  // Google Login
-const googleLogin = useCallback(async (credential) => {
-  const data = await authService.googleLogin(credential);
+  const updateProfile = useCallback(async (formData) => {
+  const data = await authService.updateProfile(formData);
 
-  setUser(data.user);
-  setAuthError(null);
+  setUser((currentUser) =>
+    currentUser?.id === data.user.id
+      ? { ...currentUser, ...data.user }
+      : currentUser
+  );
 
   return data;
 }, []);
 
-  // Logout
+
+  const googleLogin = useCallback(async (credential) => {
+    const data = await authService.googleLogin(credential);
+
+    updateSession(data.user);
+
+    return data;
+  }, [updateSession]);
+
   const logout = async () => {
     await authService.logout();
 
-    setUser(null);
-    setAuthError(null);
+    updateSession(null);
   };
 
-  // Logout from all devices
   const logoutAll = async () => {
     await authService.logoutAll();
 
-    setUser(null);
-    setAuthError(null);
+    updateSession(null);
   };
 
 
+
+  
+
   const linkGoogleAccount = useCallback(async (formData) => {
-  const data = await authService.linkGoogleAccount(
-    formData
-  );
+    const data = await authService.linkGoogleAccount(formData);
 
-  setUser(data.user);
-  setAuthError(null);
+    updateSession(data.user);
 
-  return data;
-}, []);
+    return data;
+  }, [updateSession]);
 
   return (
-  
-  <AuthContext.Provider
-    value={{
-      user,
-      loading,
-      authError,
-      isAuthenticated: Boolean(user),
-      register,
-      login,
-      logout,
-      logoutAll,
-      checkAuth,
-      googleLogin,
-      linkGoogleAccount,
-    }}
-  >
-    {children}
-  </AuthContext.Provider>
-
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        authError,
+        isAuthenticated: Boolean(user),
+        register,
+        login,
+        logout,
+        logoutAll,
+        checkAuth,
+        googleLogin,
+        linkGoogleAccount,
+        updateProfile,
+        updateReportPreference,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
 }
+
 
 

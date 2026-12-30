@@ -322,3 +322,208 @@ html:has(.mobile-navigation-drawer[open]) {
   }
 }
 
+
+/* ========================================
+   DAWON TRANSACTION EXPERIENCE
+======================================== */
+
+.transaction-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: calc(100% - 2rem);
+  max-width: 560px;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-surface);
+  color: var(--color-ink-900);
+  box-shadow: 0 24px 70px rgba(8, 23, 41, 0.24);
+}
+
+.transaction-dialog[open] {
+  animation: transaction-dialog-enter 220ms ease-out;
+}
+
+.transaction-dialog::backdrop {
+  background: rgba(8, 23, 41, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
+.transaction-form-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 16px;
+  scrollbar-width: thin;
+}
+
+.transaction-form-footer {
+  padding-bottom: max(
+    14px,
+    env(safe-area-inset-bottom, 0px)
+  );
+  background: var(--color-surface);
+  box-shadow: 0 -4px 16px rgba(9, 38, 80, 0.05);
+}
+
+html:has(.transaction-dialog[open]),
+html:has(.submission-overlay[open]) {
+  overflow: hidden;
+}
+
+.transaction-success-overlay .submission-content {
+  width: 100%;
+  max-width: 420px;
+}
+
+.transaction-success-overlay .submission-success {
+  background: var(--brand-gradient);
+  border: 3px solid var(--color-gold-500);
+  box-shadow:
+    0 0 0 10px var(--color-brand-100),
+    0 12px 30px rgba(9, 38, 80, 0.15);
+}
+
+.submission-amount {
+  font-size: clamp(28px, 8vw, 38px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-brand-900);
+  overflow-wrap: anywhere;
+  animation: transaction-amount-enter 300ms ease-out;
+}
+
+@keyframes transaction-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes transaction-amount-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Full-screen transaction form on mobile */
+
+@media (max-width: 639px) {
+  .transaction-dialog {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .transaction-form {
+    height: 100%;
+    max-height: 100%;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transaction-dialog[open],
+  .submission-amount {
+    animation: none;
+  }
+}
+
+/* ========================================
+   DAWON MOBILE QUICK NAVIGATION & QUOTES
+======================================== */
+
+.mobile-quick-navigation {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--brand-gradient);
+  border: 1px solid var(--color-brand-600);
+  box-shadow: 0 10px 30px rgba(9, 38, 80, 0.25);
+}
+
+.daily-quote-track {
+  display: flex;
+  width: max-content;
+  animation: daily-quote-scroll 24s linear infinite;
+}
+
+.daily-quote-track span {
+  flex-shrink: 0;
+  min-width: 100vw;
+  padding-right: 40px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-brand-700);
+}
+
+.daily-quote-paused,
+.daily-quote-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes daily-quote-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Prevent bottom navigation from covering page content */
+
+@media (max-width: 1023px) {
+  .dashboard-main {
+    padding-bottom: calc(
+      112px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .daily-quote-track {
+    animation: none;
+    width: 100%;
+  }
+
+  .daily-quote-track span {
+    min-width: 0;
+    white-space: normal;
+    padding-right: 0;
+  }
+
+  .daily-quote-track span:nth-child(2) {
+    display: none;
+  }
+}
+

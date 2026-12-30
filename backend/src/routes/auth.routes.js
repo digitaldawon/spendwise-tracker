@@ -9,6 +9,8 @@ import {
   linkGoogleSchema,
   forgotPasswordSchema,
 resetPasswordSchema,
+  updateProfileSchema,
+    reportPreferenceSchema,
 } from "../validators/auth.validator.js";
 
 import validate from "../middleware/validate.js";
@@ -25,6 +27,8 @@ import {
   linkGoogleAccount,
   forgotPassword,
 resetPassword,
+updateProfile,
+ updateReportPreference,
 } from "../controllers/auth.controller.js";
 
 
@@ -106,5 +110,20 @@ router.post("/logout", logout);
 router.get("/me", protect, getMe);
 
 router.post("/logout-all", protect, logoutAll);
+
+router.patch(
+  "/profile",
+  protect,
+  validate(updateProfileSchema),
+  updateProfile
+);
+
+
+router.patch(
+  "/report-preference",
+  protect,
+  validate(reportPreferenceSchema),
+  updateReportPreference
+);
 
 export default router;

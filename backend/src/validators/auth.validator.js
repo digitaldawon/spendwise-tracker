@@ -65,3 +65,12 @@ export const resetPasswordSchema = z.object({
 
   password: registerSchema.shape.password,
 });
+
+
+export const updateProfileSchema = z.object({
+  name: registerSchema.shape.name,
+}).strict();
+
+export const reportPreferenceSchema = z.object({
+  enabled: z.boolean(),
+}).strict();

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+﻿import { lazy, Suspense } from "react";
 import LoadingScreen from "../components/ui/LoadingScreen";
 
 import {
@@ -27,6 +27,7 @@ const Analytics = lazy(() => import("../pages/dashboard/Analytics"));
 const DailyItems = lazy(
   () => import("../pages/dashboard/DailyItems")
 );
+const Debts = lazy(() => import("../pages/dashboard/Debts"));
 const Budgets = lazy(() => import("../pages/dashboard/Budgets"));
 const Categories = lazy(() => import("../pages/dashboard/Categories"));
 const Settings = lazy(() => import("../pages/dashboard/Settings"));
@@ -101,6 +102,8 @@ export default function AppRoutes() {
             element={<Analytics />}
           />
 
+          <Route path="/debts" element={<Debts />} />
+          <Route path="/debts/:debtId" element={<Debts />} />
           <Route
             path="/budgets"
             element={<Budgets />}
