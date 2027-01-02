@@ -1,13 +1,16 @@
 
 import User from "../models/User.js";
-import { verifyToken } from "../utils/token.js";
+import { verifyToken, verifyMobileToken } from "../utils/token.js";
 import { cookieName } from "../utils/cookie.js";
 import AppError from "../utils/AppError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 export const protect = asyncHandler(
   async (req, res, next) => {
-    const token = req.cookies[cookieName];
+    const authorization = req.get("authorization");
+    const bearer = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+    if (authorization && !bearer) throw new AppError("Invalid authorization header", 401);
+    const token = bearer || req.cookies[cookieName];
 
     if (!token) {
       throw new AppError(
@@ -19,7 +22,7 @@ export const protect = asyncHandler(
     let decoded;
 
     try {
-      decoded = verifyToken(token);
+      decoded = bearer ? verifyMobileToken(token) : verifyToken(token);
     } catch {
       throw new AppError(
         "Invalid or expired session",

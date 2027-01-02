@@ -126,4 +126,20 @@ router.patch(
   updateReportPreference
 );
 
+// The native client has no browser Origin or ambient cookie credentials.
+function nativeOnly(req, res, next) {
+  if (req.get("origin")) {
+    return res.status(403).json({ success: false, message: "Use the native application" });
+  }
+  if (!req.is("application/json")) {
+    return res.status(415).json({ success: false, message: "Content-Type must be application/json" });
+  }
+  req.mobileAuth = true;
+  next();
+}
+router.post("/mobile/register", nativeOnly, authLimiter, validate(registerSchema), register);
+router.post("/mobile/login", nativeOnly, authLimiter, validate(loginSchema), login);
+router.post("/mobile/google", nativeOnly, authLimiter, validate(googleLoginSchema), googleLogin);
+router.post("/mobile/forgot-password", nativeOnly, passwordRecoveryLimiter, validate(forgotPasswordSchema), forgotPassword);
+
 export default router;

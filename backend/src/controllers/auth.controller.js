@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import AppError from "../utils/AppError.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import { generateToken } from "../utils/token.js";
+import { generateToken, generateMobileToken } from "../utils/token.js";
 
 import {
   setAuthCookie,
@@ -26,8 +26,17 @@ import {
 
 import { sendEmail } from "../services/email.service.js";
 
+function issueMobileOrWebSession(req, res, user) {
+  if (req.mobileAuth === true) {
+    res.set("Cache-Control", "no-store");
+    return { accessToken: generateMobileToken(user) };
+  }
+  setAuthCookie(res, generateToken(user));
+  return {};
+}
+
 function validateRecoveryRequest(req) {
-  if (req.get("origin") !== env.CLIENT_URL) {
+  if (!req.mobileAuth && req.get("origin") !== env.CLIENT_URL) {
     throw new AppError("Origin not allowed", 403);
   }
 
@@ -207,13 +216,12 @@ export const register = asyncHandler(
       throw error;
     }
 
-    const token = generateToken(user);
-
-    setAuthCookie(res, token);
+    const session = issueMobileOrWebSession(req, res, user);
 
     res.status(201).json({
       success: true,
       message: "Account created successfully",
+      ...session,
       user: getPublicUser(user),
     });
   }
@@ -250,13 +258,12 @@ export const login = asyncHandler(
 
     await user.save();
 
-    const token = generateToken(user);
-
-    setAuthCookie(res, token);
+    const session = issueMobileOrWebSession(req, res, user);
 
     res.status(200).json({
       success: true,
       message: "Login successful",
+      ...session,
       user: getPublicUser(user),
     });
   }
@@ -306,8 +313,8 @@ export const logoutAll = asyncHandler(
 
 export const googleLogin = asyncHandler(
   async (req, res) => {
-    // Validate the request origin.
-    if (req.get("origin") !== env.CLIENT_URL) {
+    // Only the dedicated native route may bypass the browser Origin check.
+    if (!req.mobileAuth && req.get("origin") !== env.CLIENT_URL) {
       throw new AppError("Origin not allowed", 403);
     }
 
@@ -370,17 +377,14 @@ export const googleLogin = asyncHandler(
       await user.save();
     }
 
-    // Generate our existing application JWT.
-    const token = generateToken(user);
-
-    // Store JWT in an HTTP-only cookie.
-    setAuthCookie(res, token);
+    const session = issueMobileOrWebSession(req, res, user);
 
     res.status(isNewUser ? 201 : 200).json({
       success: true,
       message: isNewUser
         ? "Account created successfully with Google"
         : "Google login successful",
+      ...session,
       user: getPublicUser(user),
     });
   }
